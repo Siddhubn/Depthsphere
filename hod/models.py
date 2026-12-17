@@ -5,6 +5,7 @@ class ClassModel(models.Model):
     name = models.CharField(max_length=50)  # Class names should be unique
     semester = models.CharField(max_length=10)
     section = models.CharField(max_length=10)
+    students = models.ManyToManyField(CustomUser, blank=True, limit_choices_to={'role': 'Student'}, related_name='enrolled_classes')
 
     def __str__(self):
         return f"{self.name} - Semester: {self.semester}, Section: {self.section}"

@@ -1,70 +1,56 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .models import ClassModel, SubjectModel, TeacherAssignment
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+from django.shortcuts import redirect, render
+
 from users.models import CustomUser
+from .models import ClassModel, SubjectModel, TeacherAssignment
+
 
 @login_required
 def hod_dashboard(request):
     if request.user.role != 'HOD':
         return redirect('login')
 
-    classes = ClassModel.objects.all()
-    subjects = SubjectModel.objects.all()
-    teachers = CustomUser.objects.filter(role='Teacher')
-    assignments = TeacherAssignment.objects.all()
+    classes = ClassModel.objects.order_by('name', 'semester', 'section').prefetch_related('students')
+    subjects = SubjectModel.objects.select_related('assigned_class').order_by('name')
+    teachers = CustomUser.objects.filter(role='Teacher').order_by('username')
+    students = CustomUser.objects.filter(role='Student').order_by('username')
+    assignments = TeacherAssignment.objects.select_related('teacher', 'subject', 'assigned_class').order_by('teacher__username')
 
     if request.method == 'POST':
-        action = request.POST.get('action')
-
-        if action == 'create_class':
-            try:
-                ClassModel.objects.create(
-                    name=request.POST['name'],
-                    semester=request.POST['semester'],
-                    section=request.POST['section']
-                )
-                messages.success(request, "Class created successfully!")
-            except Exception as e:
-                messages.error(request, f"Error creating class: {str(e)}")
-
-        elif action == 'create_subject':
-            try:
-                assigned_class = ClassModel.objects.get(id=request.POST['assigned_class'])
-                SubjectModel.objects.create(
-                name=request.POST['name'],
-                assigned_class=assigned_class  # Correct field name
-                )
-                messages.success(request, "Subject created successfully!")
-            except Exception as e:
-                messages.error(request, f"Error creating subject: {str(e)}")
-
-        elif action == 'assign_teacher':
-            try:
-                teacher = CustomUser.objects.get(id=request.POST['teacher'])
-                subject = SubjectModel.objects.get(id=request.POST['subject'])
-                assigned_class = ClassModel.objects.get(id=request.POST['assigned_class'])
-
-                # Check if the assignment already exists
-                if TeacherAssignment.objects.filter(teacher=teacher, subject=subject, assigned_class=assigned_class).exists():
-                    messages.error(request, "This assignment already exists.")
-                else:
-                    TeacherAssignment.objects.create(
-                    teacher=teacher,
-                    subject=subject,
-                    assigned_class=assigned_class
-                    )
-                    messages.success(request, "Teacher assigned successfully.")
-            except (CustomUser.DoesNotExist, SubjectModel.DoesNotExist, ClassModel.DoesNotExist):
-                messages.error(request, "Invalid data provided. Please try again.")
-
-
+        data = request.POST
+        try:
+            action = data.get('action')
+            if action == 'create_class':
+                fields = {k: data.get(k, '').strip() for k in ('name', 'semester', 'section')}
+                if not all(0 < len(fields[k]) <= limit for k, limit in [('name', 50), ('semester', 10), ('section', 10)]):
+                    raise ValueError
+                _, created = ClassModel.objects.get_or_create(**fields)
+                messages.success(request, 'Class created.') if created else messages.error(request, 'That class already exists.')
+            elif action == 'create_subject':
+                name = data.get('name', '').strip()
+                if not 0 < len(name) <= 100:
+                    raise ValueError
+                SubjectModel.objects.create(name=name, assigned_class=classes.get(pk=data.get('assigned_class')))
+                messages.success(request, 'Subject created.')
+            elif action == 'assign_teacher':
+                subject = subjects.get(pk=data.get('subject'), assigned_class_id=data.get('assigned_class'))
+                teacher = teachers.get(pk=data.get('teacher'))
+                _, created = TeacherAssignment.objects.get_or_create(teacher=teacher, subject=subject, assigned_class=subject.assigned_class)
+                messages.success(request, 'Teacher assigned.') if created else messages.error(request, 'That assignment already exists.')
+            elif action == 'enroll_student':
+                classroom = classes.get(pk=data.get('assigned_class'))
+                student = students.get(pk=data.get('student'))
+                classroom.students.add(student)
+                messages.success(request, 'Student enrolled.')
+        except IntegrityError:
+            messages.error(request, 'That subject name already exists.')
+        except (ValueError, ClassModel.DoesNotExist, SubjectModel.DoesNotExist, CustomUser.DoesNotExist):
+            messages.error(request, 'Check the fields and make sure your selections belong to the same class.')
         return redirect('hod_dashboard')
 
-    context = {
-        'classes': classes,
-        'subjects': subjects,
-        'teachers': teachers,
-        'assignments': assignments,
-    }
-    return render(request, 'hod/hod_dashboard.html', context)
+    return render(request, 'hod/hod_dashboard.html', {
+        'classes': classes, 'subjects': subjects, 'teachers': teachers,
+        'students': students, 'assignments': assignments,
+    })
