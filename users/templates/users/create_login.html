@@ -1,31 +1,31 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Create User</title>
-</head>
-<body>
-    <h1>Create User</h1>
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
-    <form method="POST" action="/users/create_login/">
-        {% csrf_token %}
-        <label for="username">Username:</label>
-        <input type="text" id="username" name="username" required><br>
-
-        <label for="password">Password:</label>
-        <input type="password" id="password" name="password" required><br>
-
-        <label for="role">Role:</label>
-        <select id="role" name="role" required>
-            <option value="HOD">HOD</option>
-            <option value="Teacher">Teacher</option>
-            <option value="Student">Student</option>
-        </select><br>
-
-        <button type="submit">Create User</button>
+{% extends "depthsphere/base.html" %}
+{% block title %}Create {{ account_type|lower }} account{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="hero auth-hero">
+    <div class="orb" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p class="eyebrow">{% if staff_signup %}Department workspace{% else %}Student workspace{% endif %}</p>
+    <h1>{% if staff_signup %}Welcome a teacher.{% else %}Ready for your first quiz?{% endif %}</h1>
+    <p class="lead">{% if staff_signup %}Create an account, then assign the teacher to a subject from the department dashboard.{% else %}Create a student account. Your department can then enroll you in a class and give you access to its quizzes.{% endif %}</p>
+  </section>
+  <section class="card auth-form" aria-labelledby="signup-heading">
+    <p class="eyebrow">Account setup</p>
+    <h2 id="signup-heading">Create {{ account_type|lower }} account</h2>
+    <p class="muted">{% if staff_signup %}Only department heads can create teacher accounts here.{% else %}Teachers and department heads receive accounts from their administrator.{% endif %}</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}<p class="notice error" role="alert">{{ error }}</p>{% endfor %}
+      {% for field in form %}
+        <div class="field">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<div class="hint" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+          {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="button" type="submit">Create {{ account_type|lower }} account <span aria-hidden="true">→</span></button>
     </form>
-
-    <a href="{% url 'login' %}">Login</a>
-</body>
-</html>
+    <p class="auth-note">{% if staff_signup %}<a href="{% url 'hod_dashboard' %}">Back to department dashboard</a>{% else %}Already registered? <a href="{% url 'login' %}">Sign in</a>.{% endif %}</p>
+  </section>
+</div>
+{% endblock %}
