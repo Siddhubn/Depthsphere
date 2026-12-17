@@ -1,0 +1,9 @@
+{% extends 'depthsphere/base.html' %}
+{% block title %}Take quiz{% endblock %}
+{% block workspace %}Student{% endblock %}
+{% block content %}
+<section class="hero"><p class="eyebrow">Quiz / {{ quiz.subject.name }}</p><h1>{{ quiz.title }}</h1><p class="lead">{{ items|length }} question{{ items|length|pluralize }}. Select one answer per question. You can submit only once.</p><div class="actions"><a class="button secondary" href="{% url 'student_dashboard' %}">Back to quizzes</a></div></section>
+<form method="post" class="stack">{% csrf_token %}{% if error %}<p class="card" role="alert">Choose one answer for every question before submitting.</p>{% endif %}
+{% for item in items %}<fieldset class="card question"><legend><span class="badge">Question {{ forloop.counter }} / {{ items|length }}</span></legend><h2 id="question-{{ item.question.pk }}">{{ item.question.question_text }}</h2><p class="muted">{{ item.question.points }} point{{ item.question.points|pluralize }}</p><div class="choices" role="group" aria-labelledby="question-{{ item.question.pk }}">{% for code, option in item.options %}<label><input type="radio" name="question_{{ item.question.pk }}" value="{{ code }}" {% if item.selected == code %}checked{% endif %} required><span>{{ code }}. {{ option }}</span></label>{% endfor %}</div></fieldset>{% endfor %}
+<div class="card stack"><p class="muted">Review your choices before submitting. They cannot be changed afterward.</p><div><button type="submit" class="button">Submit quiz</button></div></div></form>
+{% endblock %}
