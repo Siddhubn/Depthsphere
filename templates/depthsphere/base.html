@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102c2a">
+  <title>{% block title %}Classroom workspace{% endblock %} · Depthsphere</title>
+  <link rel="icon" href="{% static 'depthsphere/mark.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'depthsphere/app.css' %}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{% url 'home' %}">
+        <img src="{% static 'depthsphere/mark.svg' %}" alt="" width="36" height="36">
+        <span>Depthsphere</span>
+      </a>
+      <span class="workspace-label">{% block workspace %}Classroom workspace{% endblock %}</span>
+      <nav class="topnav" aria-label="Main">
+        {% if request.user.is_authenticated %}
+          <span class="account"><span class="avatar" aria-hidden="true">{{ request.user.username|first|upper }}</span><span class="account-name">{{ request.user.username }}</span></span>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary compact" type="submit">Sign out</button></form>
+        {% else %}
+          <a class="button secondary compact" href="{% url 'login' %}">Sign in</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="shell" tabindex="-1">
+    {% if messages %}
+    <div class="notices" aria-label="Notifications">
+      {% for message in messages %}<p class="notice {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="shell footer"><span>Depthsphere</span><span>Classroom assessment workspace</span></footer>
+</body>
+</html>
