@@ -1,22 +1,7 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Quiz Results</title>
-</head>
-<body>
-    <h1>Results for {{ quiz.title }}</h1>
-    <table border="1">
-        <tr>
-            <th>Student</th>
-            <th>Score</th>
-        </tr>
-        {% for result in results %}
-        <tr>
-            <td>{{ result.student.username }}</td>
-            <td>{{ result.score }}</td>
-        </tr>
-        {% endfor %}
-    </table>
-    <a href="/teacher/teacher_dashboard">Back to Dashboard</a>
-</body>
-</html>
+{% extends 'depthsphere/base.html' %}
+{% block title %}Quiz results{% endblock %}
+{% block workspace %}Teacher{% endblock %}
+{% block content %}
+<section class="hero"><p class="eyebrow">Results / {{ quiz.subject.name }}</p><h1>{{ quiz.title }}</h1><p class="lead">Review recorded scores for {{ quiz.assigned_class }}.</p><div class="actions"><a class="button secondary" href="{% url 'teacher_dashboard' %}">Back to quiz library</a><a class="button secondary" href="{% url 'create_question' quiz.pk %}">View questions</a></div></section>
+<section class="card stack"><h2>Student scores</h2>{% if attempts or historical %}<div class="table-wrap"><table><thead><tr><th scope="col">Student</th><th scope="col">Score</th><th scope="col">Record</th></tr></thead><tbody>{% for attempt in attempts %}<tr><td>{{ attempt.student.username }}</td><td>{{ attempt.score }}</td><td>Quiz submission</td></tr>{% endfor %}{% for result in historical %}<tr><td>{{ result.student.username }}</td><td>{{ result.score }}</td><td>Historical result</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No scores yet. Submissions will appear here as students complete the quiz.</p>{% endif %}</section>
+{% endblock %}

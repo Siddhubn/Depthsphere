@@ -1,11 +1,22 @@
-from django.shortcuts import get_object_or_404
-from django.http import HttpResponseForbidden
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
+from django import forms
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Exists, OuterRef
+from django.shortcuts import get_object_or_404, redirect, render
+
+from hod.models import TeacherAssignment
+from student.models import Attempt
 from .models import Quiz, QuizQuestion, Result
-from hod.models import SubjectModel, ClassModel, TeacherAssignment
-from users.models import CustomUser
+
+
+class QuizScheduleForm(forms.Form):
+    title = forms.CharField(max_length=200)
+    scheduled_time = forms.DateTimeField()
+
+
+def assigned_quizzes(user):
+    matches = TeacherAssignment.objects.filter(teacher=user, subject_id=OuterRef('subject_id'), assigned_class_id=OuterRef('assigned_class_id'))
+    return Quiz.objects.filter(Exists(matches)).select_related('subject', 'assigned_class')
 
 
 @login_required
@@ -13,71 +24,52 @@ def teacher_dashboard(request):
     if request.user.role != 'Teacher':
         return redirect('login')
 
-    assignments = TeacherAssignment.objects.filter(teacher=request.user)
-    quizzes = Quiz.objects.filter(subject__in=assignments.values_list('subject', flat=True))
-
+    assignments = TeacherAssignment.objects.filter(teacher=request.user).select_related('subject', 'assigned_class').order_by('subject__name')
+    quizzes = assigned_quizzes(request.user).order_by('-scheduled_time')
     if request.method == 'POST':
         action = request.POST.get('action')
-
         if action == 'create_quiz':
-            subject = SubjectModel.objects.get(id=request.POST['subject_id'])
-            assigned_class = ClassModel.objects.get(id=request.POST['class_id'])
-            quiz = Quiz.objects.create(
-                title=request.POST['title'],
-                subject=subject,
-                assigned_class=assigned_class,
-                scheduled_time=request.POST['scheduled_time']
-            )
-            messages.success(request, f"Quiz '{quiz.title}' created successfully.")
+            assignment = assignments.filter(pk=request.POST.get('assignment_id') or None).first() if (request.POST.get('assignment_id') or '').isdigit() else None
+            form = QuizScheduleForm(request.POST)
+            if assignment and form.is_valid():
+                Quiz.objects.create(subject=assignment.subject, assigned_class=assignment.assigned_class, **form.cleaned_data)
+                messages.success(request, 'Quiz scheduled. Add questions before it opens.')
+                return redirect('teacher_dashboard')
+            return render(request, 'teacher/teacher_dashboard.html', {'assignments': assignments, 'quizzes': quizzes, 'data': request.POST, 'invalid': True})
+        if action == 'view_results':
+            return redirect('quiz_results', quiz_id=get_object_or_404(quizzes, pk=request.POST.get('quiz_id')).pk)
 
-        elif action == 'view_results':
-            quiz = Quiz.objects.get(id=request.POST['quiz_id'])
-            results = Result.objects.filter(quiz=quiz)
-            return render(request, 'teacher/view_results.html', {'results': results, 'quiz': quiz})
+    return render(request, 'teacher/teacher_dashboard.html', {'assignments': assignments, 'quizzes': quizzes})
 
-        elif action == 'forward_results':
-            quiz = Quiz.objects.get(id=request.POST['quiz_id'])
-            results = Result.objects.filter(quiz=quiz)
-            # Logic for forwarding results to HOD can be implemented here
-            messages.success(request, f"Results for '{quiz.title}' forwarded to HOD successfully.")
 
-        return redirect('teacher_dashboard')
+class QuestionForm(forms.ModelForm):
+    points = forms.IntegerField(min_value=1, max_value=1000)
+    class Meta:
+        model = QuizQuestion
+        fields = ('question_text', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'points')
 
-    return render(request, 'teacher/teacher_dashboard.html', {
-        'assignments': assignments,
-        'quizzes': quizzes
-    })
 
 @login_required
 def create_question(request, quiz_id):
     if request.user.role != 'Teacher':
         return redirect('login')
+    quiz = get_object_or_404(assigned_quizzes(request.user), pk=quiz_id)
+    locked = Attempt.objects.filter(quiz=quiz).exists()
+    form = QuestionForm(request.POST if request.method == 'POST' else None, initial={'points': 1})
+    if request.method == 'POST' and not locked and form.is_valid():
+        question = form.save(commit=False)
+        question.quiz = quiz
+        question.save()
+        messages.success(request, 'Question added.')
+        return redirect('create_question', quiz_id=quiz.pk)
+    return render(request, 'teacher/create_question.html', {'quiz': quiz, 'form': form, 'locked': locked})
 
-    # Ensure the quiz belongs to the logged-in teacher
-    quiz = get_object_or_404(Quiz, id=quiz_id, subject__teacherassignment__teacher=request.user)
 
-    if request.method == 'POST':
-        question_text = request.POST['question_text']
-        option_a = request.POST['option_a']
-        option_b = request.POST['option_b']
-        option_c = request.POST['option_c']
-        option_d = request.POST['option_d']
-        correct_option = request.POST['correct_option']
-        points = request.POST.get('points', 1)
-
-        # Create the question
-        QuizQuestion.objects.create(
-            quiz=quiz,
-            question_text=question_text,
-            option_a=option_a,
-            option_b=option_b,
-            option_c=option_c,
-            option_d=option_d,
-            correct_option=correct_option,
-            points=points
-        )
-
-        messages.success(request, "Question added successfully.")
-        return redirect('create_question', quiz_id=quiz.id)
-
-    return render(request, 'teacher/create_question.html', {'quiz': quiz})
+@login_required
+def quiz_results(request, quiz_id):
+    if request.user.role != 'Teacher':
+        return redirect('login')
+    quiz = get_object_or_404(assigned_quizzes(request.user), pk=quiz_id)
+    attempts = Attempt.objects.filter(quiz=quiz).select_related('student').order_by('student__username', '-pk')
+    historical = Result.objects.filter(quiz=quiz).exclude(student_id__in=attempts.values('student_id')).select_related('student').order_by('student__username')
+    return render(request, 'teacher/view_results.html', {'quiz': quiz, 'attempts': attempts, 'historical': historical})

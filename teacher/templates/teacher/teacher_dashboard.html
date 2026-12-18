@@ -1,74 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Teacher Dashboard</title>
-</head>
-<body>
-    <h1>Teacher Dashboard</h1>
-
-    <h2>Create Quiz</h2>
-    <form method="POST">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="create_quiz">
-        <label for="quiz_title">Quiz Title:</label>
-        <input type="text" id="quiz_title" name="title" required><br>
-
-        <label for="subject_id">Subject:</label>
-        <select id="subject_id" name="subject_id" required>
-            {% for assignment in assignments %}
-            <option value="{{ assignment.subject.id }}">{{ assignment.subject.name }}</option>
-            {% endfor %}
-        </select><br>
-
-        <label for="class_id">Class:</label>
-        <select id="class_id" name="class_id" required>
-            {% for assignment in assignments %}
-            <option value="{{ assignment.assigned_class.id }}">{{ assignment.assigned_class.name }}</option>
-            {% endfor %}
-        </select><br>
-
-        <label for="scheduled_time">Scheduled Time:</label>
-        <input type="datetime-local" id="scheduled_time" name="scheduled_time" required><br>
-
-        <button type="submit">Create Quiz</button>
-    </form>
-
-    <h2>Manage Quizzes</h2>
-    <ul>
-        {% for quiz in quizzes %}
-        <li>
-            {{ quiz.title }} - {{ quiz.subject.name }} - {{ quiz.assigned_class.name }}
-            <a href="{% url 'create_question' quiz.id %}">Add Questions</a>
-        </li>
-        {% endfor %}
-    </ul>
-
-
-    <h2>View and Forward Results</h2>
-    <form method="POST">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="view_results">
-        <label for="quiz_id">Quiz:</label>
-        <select id="quiz_id" name="quiz_id" required>
-            {% for quiz in quizzes %}
-            <option value="{{ quiz.id }}">{{ quiz.title }}</option>
-            {% endfor %}
-        </select>
-        <button type="submit">View Results</button>
-    </form>
-
-    <form method="POST" style="margin-top: 10px;">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="forward_results">
-        <label for="quiz_id">Quiz:</label>
-        <select id="quiz_id" name="quiz_id" required>
-            {% for quiz in quizzes %}
-            <option value="{{ quiz.id }}">{{ quiz.title }}</option>
-            {% endfor %}
-        </select>
-        <button type="submit">Forward Results to HOD</button>
-    </form>
-
-    <a href="/users/login">Logout</a>
-</body>
-</html>
+{% extends 'depthsphere/base.html' %}
+{% block title %}Teacher dashboard{% endblock %}
+{% block workspace %}Teacher{% endblock %}
+{% block content %}
+<section class="hero"><p class="eyebrow">Teacher workspace</p><h1>Plan your next quiz.</h1><p class="lead">Schedule a quiz for an assigned class, build the question set, and view student scores.</p><div class="actions"><a class="button" href="#schedule">Schedule a quiz</a><a class="button secondary" href="#quiz-library">Quiz library</a></div></section>
+<section class="grid cards" aria-label="Teacher overview"><div class="card"><p class="eyebrow">Assigned classes and subjects</p><strong class="metric">{{ assignments|length }}</strong></div><div class="card"><p class="eyebrow">Quizzes in your workspace</p><strong class="metric">{{ quizzes|length }}</strong></div></section>
+<section class="card stack" id="schedule"><h2>Schedule a quiz</h2><p class="muted">The start time is shown in {% now "T" %}. Students can submit once after the quiz opens.</p>
+{% if assignments %}{% if invalid %}<p role="alert">Enter a title and a valid opening time, and choose an assignment.</p>{% endif %}<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="create_quiz">
+<div class="form-grid"><label class="field">Quiz title<input name="title" maxlength="200" value="{{ data.title }}" placeholder="e.g. Unit 1 Check-in" required></label><label class="field">Class and subject<select name="assignment_id" required><option value="">Choose an assignment</option>{% for assignment in assignments %}<option value="{{ assignment.pk }}"{% if data.assignment_id == assignment.pk|stringformat:"s" %} selected{% endif %}>{{ assignment.subject.name }} · {{ assignment.assigned_class }}</option>{% endfor %}</select></label><label class="field">Opens at<input name="scheduled_time" type="datetime-local" value="{{ data.scheduled_time }}" required></label></div><div><button class="button" type="submit">Schedule quiz</button></div></form>{% else %}<p class="empty">No class or subject assignments yet. Ask your department lead to assign you before scheduling a quiz.</p>{% endif %}
+</section>
+<section class="stack" id="quiz-library"><div class="section-heading"><h2>Quiz library</h2><p class="muted">Open a quiz to build its questions or check submissions.</p></div><div class="grid cards">{% for quiz in quizzes %}<article class="card stack"><span class="badge">{{ quiz.subject.name }}</span><h3>{{ quiz.title }}</h3><p class="muted">{{ quiz.assigned_class }}<br><time datetime="{{ quiz.scheduled_time|date:'c' }}">{{ quiz.scheduled_time|date:"j M Y, H:i T" }}</time></p><div class="actions"><a class="button" href="{% url 'create_question' quiz.pk %}">Questions</a><a class="button secondary" href="{% url 'quiz_results' quiz.pk %}">Results</a></div></article>{% empty %}<p class="empty">No quizzes yet. Schedule one to start building.</p>{% endfor %}</div></section>
+{% endblock %}

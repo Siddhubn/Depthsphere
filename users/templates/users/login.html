@@ -1,18 +1,25 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login</title>
-</head>
-<body>
-    <h2>Login</h2>
-    <form method="post" action="{% url 'login' %}">
-        {% csrf_token %}
-        <label for="username">Username:</label>
-        <input type="text" name="username" id="username" required><br>
-        <label for="password">Password:</label>
-        <input type="password" name="password" id="password" required><br>
-        <button type="submit">Login</button>
+{% extends "depthsphere/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="hero auth-hero">
+    <div class="orb" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p class="eyebrow">Classroom assessment workspace</p>
+    <h1>Good quizzes start here.</h1>
+    <p class="lead">Organize classes, build assessments, and get scores back in one workspace.</p>
+    <ul class="pill-list" aria-label="Available workspaces"><li>Department</li><li>Teacher</li><li>Student</li></ul>
+  </section>
+  <section class="card auth-form" aria-labelledby="login-heading">
+    <p class="eyebrow">Welcome back</p>
+    <h2 id="login-heading">Sign in</h2>
+    <p class="muted">Use your Depthsphere account to open your workspace.</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      <label class="field">Username<input name="username" autocomplete="username" value="{{ username }}" maxlength="150" required></label>
+      <label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button" type="submit">Open my workspace <span aria-hidden="true">→</span></button>
     </form>
-    <a href="/users/create_login">register</a>
-</body>
-</html>
+    <p class="auth-note">New student? <a href="{% url 'create_user' %}">Create an account</a>.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,61 +1,64 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
-from users.models import CustomUser
+from django.contrib.auth import authenticate, login, logout
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+from .forms import WorkspaceAccountForm
+
+DASHBOARDS = {"HOD": "hod_dashboard", "Teacher": "teacher_dashboard", "Student": "student_dashboard"}
+
+
+def home(request):
+    if request.user.is_authenticated:
+        dashboard = DASHBOARDS.get(request.user.role)
+        if dashboard:
+            return redirect(dashboard)
+        if request.user.is_staff:
+            return redirect("admin:index")
+        logout(request)
+    return redirect("login")
+
 
 def login_view(request):
-    if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request, username=username, password=password)
+    if request.user.is_authenticated:
+        return redirect("home")
 
-        if user is not None:
+    username = ""
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        user = authenticate(request, username=username, password=request.POST.get("password", ""))
+        if user is not None and (user.role in DASHBOARDS or user.is_staff):
             login(request, user)
-            # Redirect to role-based dashboard
-            if user.role == 'HOD':
-                return redirect('hod_dashboard')
-            elif user.role == 'Teacher':
-                return redirect('teacher_dashboard')
-            elif user.role == 'Student':
-                return redirect('student_dashboard')
-        else:
-            messages.error(request, 'Invalid credentials')
-            return redirect('login')
+            return redirect("home")
+        messages.error(request, "We couldn't sign you in. Check your username and password.")
 
-    return render(request, 'users/login.html')  # Update with the correct login template path
+    return render(request, "users/login.html", {"username": username})
+
 
 def create_login(request):
-    if request.method == "POST":
-        # Extract form data
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        role = request.POST.get('role')
+    staff_signup = request.user.is_authenticated and request.user.role == "HOD"
+    if request.user.is_authenticated and not staff_signup:
+        return redirect("home")
 
-        # Create a user
-        if username and password and role:
-            try:
-                # Check if user already exists
-                if CustomUser.objects.filter(username=username).exists():
-                    return render(request, "users/create_login.html", {
-                        "error": "Username already exists."
-                    })
-                # Create user with role
-                user = CustomUser.objects.create_user(
-                    username=username, password=password, role=role
-                )
-                user.save()
-                return redirect('/users/login')
-            except Exception as e:
-                return render(request, "users/create_login.html", {
-                    "error": f"An error occurred: {str(e)}"
-                })
-        else:
-            return render(request, "users/create_login.html", {
-                "error": "All fields are required."
-            })
+    account_type = "Teacher" if staff_signup else "Student"
+    form = WorkspaceAccountForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save(commit=False)
+        user.role = account_type
+        user.save()
+        if staff_signup:
+            messages.success(request, "Teacher account created. You can now assign a subject.")
+            return redirect("hod_dashboard")
+        messages.success(request, "Student account created. Sign in to get started.")
+        return redirect("login")
 
-    return render(request, "users/create_login.html")
+    return render(request, "users/create_login.html", {
+        "form": form, "account_type": account_type, "staff_signup": staff_signup,
+    })
 
+
+@require_POST
 def logout_view(request):
     logout(request)
-    return redirect('login/')
+    messages.success(request, "You’ve signed out.")
+    return redirect("login")

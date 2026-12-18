@@ -1,28 +1,8 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Student Dashboard</title>
-</head>
-<body>
-    <h1>Student Dashboard</h1>
-    <h2>Available Quizzes</h2>
-    {% for quiz in quizzes %}
-    <p>Quiz: {{ quiz.title }} | Subject: {{ quiz.subject.name }}</p>
-    <form method="POST" action="/student/dashboard/">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="attempt_quiz">
-        <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
-        <label for="answers">Your Answers:</label>
-        <input type="text" id="answers" name="answers" required><br>
-        <button type="submit">Attempt Quiz</button>
-    </form>
-    {% endfor %}
-
-    <h2>Your Attempts</h2>
-    {% for attempt in attempts %}
-    <p>Quiz: {{ attempt.quiz.title }} | Score: {{ attempt.score }}</p>
-    {% endfor %}
-
-    <a href="/users/login">Logout</a>
-</body>
-</html>
+{% extends 'depthsphere/base.html' %}
+{% block title %}Student dashboard{% endblock %}
+{% block workspace %}Student{% endblock %}
+{% block content %}
+<section class="hero"><p class="eyebrow">Student workspace</p><h1>Your quizzes, all in one place.</h1><p class="lead">See what’s open, take a quiz when it starts, and check the points you’ve earned.</p><div class="actions"><a class="button" href="#assigned-quizzes">Browse quizzes</a><a class="button secondary" href="#history">Attempt history</a></div></section>
+<section class="stack" id="assigned-quizzes"><div class="section-heading"><h2>Assigned quizzes</h2><p class="muted">You can submit each quiz once.</p></div><div class="grid cards">{% for card in cards %}<article class="card stack"><span class="badge">{% if card.submitted %}Submitted{% elif card.open %}Open{% else %}Upcoming{% endif %}</span><h3>{{ card.quiz.title }}</h3><p class="muted">{{ card.quiz.subject.name }} · {{ card.quiz.assigned_class }}<br><time datetime="{{ card.quiz.scheduled_time|date:'c' }}">{{ card.quiz.scheduled_time|date:"j M Y, H:i T" }}</time></p>{% if card.submitted %}<a class="button secondary" href="#history">See score</a>{% elif card.open %}<a class="button" href="{% url 'take_quiz' card.quiz.pk %}">Open quiz</a>{% else %}<p class="muted">Available at the scheduled time.</p>{% endif %}</article>{% empty %}<p class="empty">No quizzes have been assigned yet. Check here once you’re enrolled and your teacher schedules a quiz.</p>{% endfor %}</div></section>
+<section class="card stack" id="history"><h2>Attempt history</h2>{% if attempts %}<div class="table-wrap"><table><thead><tr><th scope="col">Quiz</th><th scope="col">Subject</th><th scope="col">Points earned</th></tr></thead><tbody>{% for attempt in attempts %}<tr><td>{{ attempt.quiz.title }}</td><td>{{ attempt.quiz.subject.name }}</td><td>{{ attempt.score }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">Your scores will appear here after your first submission.</p>{% endif %}</section>
+{% endblock %}
