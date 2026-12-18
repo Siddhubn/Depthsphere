@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Depthsphere — Classroom quizzes in Django</title>
+  <meta name="description" content="Depthsphere is a Django app for classroom quizzes. A department head sets up classes, teachers schedule questions, and each student can submit once.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="canonical" href="https://siddhubn.github.io/Depthsphere/">
+  <meta property="og:title" content="Depthsphere">
+  <meta property="og:description" content="Depthsphere is a Django app for classroom quizzes. A department head sets up classes, teachers schedule questions, and each student can submit once.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://siddhubn.github.io/Depthsphere/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#content">Depthsphere</a>
+      <nav class="site-nav" aria-label="Sections">
+        <ul>
+          <li><a href="#what">What it is</a></li>
+          <li><a href="#used">Where it's used</a></li>
+          <li><a href="#run">Run locally</a></li>
+          <li><a href="#stack">Tech stack</a></li>
+          <li><a href="#future">Future scope</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="content">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Python · Django</p>
+          <h1 id="content" tabindex="-1">Depthsphere</h1>
+          <p class="tagline">Department heads set up classes, teachers schedule quizzes, and students submit once.</p>
+          <ul class="badges" aria-label="Technologies">
+            <li>Python</li>
+            <li>Django 5.1.3</li>
+            <li>SQLite</li>
+            <li>Django templates</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-github" href="https://github.com/Siddhubn/Depthsphere">View on GitHub</a>
+          </div>
+        </div>
+        <aside class="hero-aside">
+          <svg class="mark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <circle cx="80" cy="80" r="58" stroke="#e10600" stroke-width="3"/>
+            <ellipse cx="80" cy="80" rx="26" ry="58" stroke="#ffffff" stroke-width="2"/>
+            <path d="M22 80h116" stroke="#ffffff" stroke-width="2"/>
+            <circle cx="80" cy="34" r="6" fill="#e10600"/>
+            <circle cx="48" cy="108" r="6" fill="#ffffff"/>
+            <circle cx="112" cy="108" r="6" fill="#ffffff"/>
+          </svg>
+          <dl class="aside-facts">
+            <div>
+              <dt>Roles</dt>
+              <dd>department, teacher, student</dd>
+            </div>
+            <div>
+              <dt>Clock</dt>
+              <dd>quiz times are stored in UTC</dd>
+            </div>
+            <div>
+              <dt>Attempt</dt>
+              <dd>one submission, then the quiz locks</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="what" aria-labelledby="what-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">01</p>
+          <h2 id="what-heading">What it is</h2>
+        </div>
+        <div class="prose">
+          <p>Depthsphere is a Django site for one department. A head of department creates classes, subjects, teacher accounts, and enrollments. A teacher schedules a quiz only for a class and subject they are assigned, adds multiple-choice questions, and reads scores. A student sees quizzes for classes they are enrolled in, answers once, and finds the points on their dashboard.</p>
+          <p><code>/</code> sends a signed-in user to the dashboard for their role. A staff user with no Depthsphere role goes to Django admin. Anyone else who is already signed in is logged out. The public create-account form always saves a Student, even if the post includes another role. A signed-in head of department uses that same form to create a Teacher. Sign-out is a POST to <code>/users/logout/</code>. A GET on that path returns 405.</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <h3>Department</h3>
+            <p>At <code>/hod/hod_dashboard/</code>, the head of department adds a class (name, semester, section), a subject on that class, a teacher assignment, and a student enrollment. Subject names are unique across the database. A teacher assignment has to use the class that already owns the subject.</p>
+          </article>
+          <article class="card">
+            <h3>Teacher</h3>
+            <p>At <code>/teacher/teacher_dashboard/</code>, the teacher sees only their assignments. Scheduling asks for a title and an opening time. The form says the start time is shown in the active zone, and <code>TIME_ZONE</code> in settings is <code>UTC</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Questions</h3>
+            <p>At <code>/teacher/quiz/&lt;id&gt;/add-question/</code>, each question has four options, one correct letter (A–D), and points from 1 to 1000. The field starts at 1. After any student submits, the form locks so later scores use the same questions.</p>
+          </article>
+          <article class="card">
+            <h3>Student</h3>
+            <p>At <code>/student/student_dashboard/</code>, each quiz is upcoming, open, or submitted. Open means <code>scheduled_time</code> is at or before now. A student who is not enrolled in the class gets 404 on the quiz page.</p>
+          </article>
+          <article class="card">
+            <h3>One submission</h3>
+            <p>At <code>/student/quiz/&lt;id&gt;/</code>, every question needs A, B, C, or D. The score is the sum of points on the questions they got right. A second submit is refused, and an empty question set sends them back with a notice.</p>
+          </article>
+          <article class="card">
+            <h3>Scores</h3>
+            <p>At <code>/teacher/quiz/&lt;id&gt;/results/</code>, each <code>Attempt</code> is listed as a quiz submission. The page also looks for <code>Result</code> rows and would label those “Historical result”. Nothing in the project creates a <code>Result</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="used" aria-labelledby="used-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">02</p>
+          <h2 id="used-heading">Where it's used</h2>
+        </div>
+        <div class="prose">
+          <p>You run this on your own machine with <code>python manage.py runserver</code>. The repo has no Dockerfile, Procfile, or host config, so there is no separate deployed app to open.</p>
+        </div>
+        <div class="split-grid">
+          <article class="card">
+            <h3>A department lead</h3>
+            <p>Create the class and subject, make the teacher account, assign that teacher, then enroll students who already signed up.</p>
+          </article>
+          <article class="card">
+            <h3>A teacher with an assignment</h3>
+            <p>Schedule a quiz for that class and subject, add questions before it opens, and read the submission table afterward.</p>
+          </article>
+          <article class="card">
+            <h3>An enrolled student</h3>
+            <p>Wait until the scheduled time, answer every question once, and read the points in Attempt history.</p>
+          </article>
+          <article class="card">
+            <h3>A local superuser</h3>
+            <p>The README starts in Django admin. Create a user there and set the Depthsphere role to Head of Department before using the department pages.</p>
+          </article>
+        </div>
+        <p class="prose">The repository already tracks <code>db.sqlite3</code>. The README says not to use that file for testing, and not to commit local database changes. <code>python manage.py test</code> creates a separate test database.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run" aria-labelledby="run-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">03</p>
+          <h2 id="run-heading">Run it locally</h2>
+        </div>
+        <div class="prose">
+          <h3>Prerequisites</h3>
+          <ul class="plain-list">
+            <li>Python 3.10–3.13, as the README states.</li>
+            <li>Django 5.1.3. There is no <code>requirements.txt</code>. The install line below is the one in the README, and <code>QuizManagement/settings.py</code> was generated with Django 5.1.3.</li>
+            <li>A browser. The pages are Django templates and <code>static/depthsphere/app.css</code>. There is no frontend build.</li>
+          </ul>
+          <p>Run the commands from the project root, in a disposable checkout.</p>
+        </div>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Install and start</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-install" aria-label="Copy install and start commands">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-install">python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "Django==5.1.3"
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver</code></pre>
+        </div>
+        <p>The README activates the virtualenv with <code>source .venv/bin/activate</code>.</p>
+
+        <h3>After the server is up</h3>
+        <p>The README then walks through one local department:</p>
+        <ol class="steps">
+          <li>Sign in at Django admin with the local superuser. Under Users, create a demo user and set the Depthsphere role to Head of Department.</li>
+          <li>Open the site and sign in as that department head. Create a class and subject, create a teacher account, and assign that teacher to the subject.</li>
+          <li>Create a student account from the sign-in screen, then enroll that student in the class from the department page.</li>
+          <li>Sign in as the teacher, schedule a quiz, and add questions. Once it opens, the enrolled student can submit it once and see their score. The teacher reviews submissions from the quiz library.</li>
+        </ol>
+
+        <h3>Environment variables</h3>
+        <p>There is no <code>.env</code> file. The only name the entry points set is the Django settings module.</p>
+        <dl class="env-list">
+          <div>
+            <dt>DJANGO_SETTINGS_MODULE</dt>
+            <dd>Optional. If it is unset, <code>manage.py</code>, <code>wsgi.py</code>, and <code>asgi.py</code> set it to <code>QuizManagement.settings</code>.</dd>
+          </div>
+        </dl>
+        <p><code>SECRET_KEY</code>, <code>DEBUG</code>, and <code>ALLOWED_HOSTS</code> are not read from the environment. In <code>QuizManagement/settings.py</code>, <code>DEBUG</code> is <code>True</code> and <code>ALLOWED_HOSTS</code> is <code>['*']</code>. The file’s own comments say that file is for development.</p>
+
+        <p>Then open:</p>
+        <ul class="route-list">
+          <li><code>http://127.0.0.1:8000/</code> role redirect, or the login page</li>
+          <li><code>http://127.0.0.1:8000/admin/</code> Django admin</li>
+          <li><code>http://127.0.0.1:8000/users/login/</code> sign in</li>
+          <li><code>http://127.0.0.1:8000/users/create_login/</code> student signup, or teacher signup when a head of department is signed in</li>
+          <li><code>http://127.0.0.1:8000/hod/hod_dashboard/</code> department</li>
+          <li><code>http://127.0.0.1:8000/teacher/teacher_dashboard/</code> teacher</li>
+          <li><code>http://127.0.0.1:8000/student/student_dashboard/</code> student</li>
+        </ul>
+        <p>Quiz pages take an id: <code>/teacher/quiz/&lt;id&gt;/add-question/</code>, <code>/teacher/quiz/&lt;id&gt;/results/</code>, and <code>/student/quiz/&lt;id&gt;/</code>. <code>runserver</code> with no port argument listens on port 8000.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Tests</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-test" aria-label="Copy test command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-test">python manage.py test</code></pre>
+        </div>
+        <p>That command is the one in the README. Account checks are in <code>users/tests.py</code>. The class, quiz, submit, and results flow is in <code>student/tests.py</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="stack" aria-labelledby="stack-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">04</p>
+          <h2 id="stack-heading">Tech stack</h2>
+        </div>
+        <ul class="stack">
+          <li>
+            <strong>Python</strong>
+            <p>3.10–3.13, per the README. The project is started with <code>manage.py</code>.</p>
+          </li>
+          <li>
+            <strong>Django 5.1.3</strong>
+            <p>Installed with the pinned pip command in the README. Settings live in <code>QuizManagement/settings.py</code>. Routes are included from <code>QuizManagement/urls.py</code>.</p>
+          </li>
+          <li>
+            <strong>SQLite</strong>
+            <p>The default database engine is <code>django.db.backends.sqlite3</code>, file <code>db.sqlite3</code> at the project root.</p>
+          </li>
+          <li>
+            <strong>Custom user</strong>
+            <p><code>AUTH_USER_MODEL</code> is <code>users.CustomUser</code>. The role field is HOD, Teacher, or Student. Django admin adds that field on its own fieldset labeled Depthsphere.</p>
+          </li>
+          <li>
+            <strong>Django templates and plain CSS</strong>
+            <p><code>templates/depthsphere/base.html</code> is the shared layout. App templates are under <code>users/templates/</code>, <code>hod/templates/</code>, <code>teacher/templates/</code>, and <code>student/templates/</code>. Styles are <code>static/depthsphere/app.css</code>.</p>
+          </li>
+          <li>
+            <strong>Four local apps</strong>
+            <p><code>users</code> signs people in. <code>hod</code> holds classes, subjects, and teacher assignments. <code>teacher</code> holds quizzes, questions, and <code>Result</code>. <code>student</code> holds attempts.</p>
+          </li>
+          <li>
+            <strong>Django test runner</strong>
+            <p><code>python manage.py test</code>. <code>hod/tests.py</code> and <code>teacher/tests.py</code> are still the generated stubs.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="future" aria-labelledby="future-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">05</p>
+          <h2 id="future-heading">Future scope</h2>
+        </div>
+        <div class="prose">
+          <p>These are the next steps already visible in the code, not a new feature list.</p>
+        </div>
+        <ol class="steps">
+          <li>Decide what <code>student.models.Quiz</code> is for. <code>student/admin.py</code> registers it, and no view reads it. Taking a quiz uses <code>teacher.models.Quiz</code>. The student model stores <code>subject_id</code> and <code>class_id</code> as integers, not foreign keys.</li>
+          <li>Create <code>Result</code> rows, or stop querying them. <code>quiz_results</code> lists them as “Historical result” beside real <code>Attempt</code> rows, and nothing calls <code>Result.objects.create</code>.</li>
+          <li>Fill in <code>hod/tests.py</code> and <code>teacher/tests.py</code>. Both files still contain the generated line “Create your tests here.” The department-to-student flow is <code>ClassroomFlowTests</code> in <code>student/tests.py</code>.</li>
+          <li>Replace the development settings the settings file already warns about. <code>SECRET_KEY</code> is a literal in <code>QuizManagement/settings.py</code>, <code>DEBUG</code> is <code>True</code>, and <code>ALLOWED_HOSTS</code> is <code>['*']</code>. No code reads replacements for those from the environment.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://github.com/Siddhubn">Siddharth B N</a></p>
+    </div>
+  </footer>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75"></rect>
+      <path d="M16 8V5H4v12h3" fill="none" stroke="currentColor" stroke-width="1.75"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+    </symbol>
+  </svg>
+  <script src="script.js"></script>
+</body>
+</html>
